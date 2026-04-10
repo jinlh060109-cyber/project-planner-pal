@@ -59,9 +59,11 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
       if (user) {
         supabase
           .from("profiles")
-          .update({ theme_preference: t } as any)
+          .update({ theme_preference: t })
           .eq("user_id", user.id)
-          .then();
+          .then(({ error }) => {
+            if (error) console.error("Failed to save theme preference:", error.message);
+          });
       }
     },
     [user]

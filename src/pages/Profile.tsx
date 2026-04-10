@@ -83,6 +83,7 @@ const Profile = () => {
   });
   const [initialProfile, setInitialProfile] = useState<ProfileData>(profile);
 
+  const [displayName, setDisplayName] = useState("");
   const [role, setRole] = useState("");
   const [northStar, setNorthStar] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -126,6 +127,7 @@ const Profile = () => {
           north_star: p.north_star,
           avatar_url: p.avatar_url,
         });
+        setDisplayName(p.display_name || "");
         setRole(p.role_situation || "");
         setNorthStar(p.north_star || "");
         setAvatarUrl(p.avatar_url);
@@ -155,23 +157,28 @@ const Profile = () => {
   }, [user]);
 
   const isDirty = useMemo(() => {
-    return role !== (initialProfile.role_situation || "") ||
+    return displayName !== (initialProfile.display_name || "") ||
+           role !== (initialProfile.role_situation || "") ||
            northStar !== (initialProfile.north_star || "");
-  }, [role, northStar, initialProfile]);
+  }, [displayName, role, northStar, initialProfile]);
 
   const handleSaveProfile = async () => {
     if (!user || !isDirty) return;
     setIsSaving(true);
     const { error } = await supabase
       .from("profiles")
-      .update({ role_situation: role || null, north_star: northStar || null })
+      .update({
+        display_name: displayName.trim() || null,
+        role_situation: role || null,
+        north_star: northStar || null,
+      })
       .eq("user_id", user.id);
 
     setIsSaving(false);
     if (error) {
-      toast({ title: "Couldn't save — try again", variant: "destructive", duration: Infinity });
+      toast({ title: "Couldn't save — try again", variant: "destructive", duration: 10000 });
     } else {
-      setInitialProfile((prev) => ({ ...prev, role_situation: role, north_star: northStar }));
+      setInitialProfile((prev) => ({ ...prev, display_name: displayName.trim(), role_situation: role, north_star: northStar }));
       toast({ title: "Profile saved", duration: 3000 });
     }
   };
@@ -246,7 +253,7 @@ const Profile = () => {
     toast({ title: "Skill profile deleted", duration: 3000 });
   };
 
-  const initial = profile.display_name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || "?";
+  const initial = displayName?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || "?";
 
   return (
     <div className="min-h-screen bg-background">
@@ -304,9 +311,12 @@ const Profile = () => {
           {isLoading ? (
             <Skeleton className="h-7 w-48 mb-3" />
           ) : (
-            <h1 className="text-2xl font-bold text-foreground mb-3">
-              {profile.display_name || "Your Name"}
-            </h1>
+            <Input
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Your Name"
+              className="text-center text-2xl font-bold text-foreground border-transparent focus-visible:border-primary bg-transparent transition-colors duration-200 max-w-sm mb-3 h-auto py-1"
+            />
           )}
 
           {/* Role input */}

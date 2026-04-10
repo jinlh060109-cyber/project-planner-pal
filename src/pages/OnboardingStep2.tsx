@@ -142,7 +142,7 @@ const OnboardingStep2 = () => {
             </div>
           </div>
 
-          <div className="my-8 h-px bg-[hsl(228,12%,19%)]" />
+          <div className="my-8 h-px bg-border" />
 
           {/* Weaknesses Section */}
           <div className="space-y-4">

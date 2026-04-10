@@ -87,40 +87,46 @@ const TaskCard = ({
     setIsReclassifying(true);
     try {
       const { data, error } = await supabase.functions.invoke("classify-task", {
-        body: { taskContent: task.content, taskDate: getTodayISO() },
+        body: { taskContent: task.content, taskDate: (task as any).task_date || getTodayISO(), classifyOnly: true },
       });
       if (error) throw new Error(error.message);
       if (data?.error) throw new Error(data.error);
 
-      const reclassified = data.task as Task;
+      const cl = data.classification as {
+        content: string;
+        quadrant: string;
+        reasoning: string;
+        priority: string;
+        matched_skill: string | null;
+        skill_reasoning: string | null;
+        objective_connection: string | null;
+      };
 
       const { error: updateError } = await supabase
         .from("tasks")
         .update({
-          quadrant: reclassified.quadrant,
-          reasoning: reclassified.reasoning,
-          priority: reclassified.priority,
-          matched_skill: reclassified.matched_skill || null,
-          skill_reasoning: reclassified.skill_reasoning || null,
+          quadrant: cl.quadrant,
+          reasoning: cl.reasoning,
+          priority: cl.priority,
+          matched_skill: cl.matched_skill,
+          skill_reasoning: cl.skill_reasoning,
+          objective_connection: cl.objective_connection,
         })
         .eq("id", task.id);
-
-      if (reclassified.id && reclassified.id !== task.id) {
-        await supabase.from("tasks").delete().eq("id", reclassified.id);
-      }
 
       if (updateError) throw new Error("Failed to update task");
 
       onUpdate({
         ...task,
-        quadrant: reclassified.quadrant as Quadrant,
-        reasoning: reclassified.reasoning,
-        priority: reclassified.priority,
-        matched_skill: (reclassified as any).matched_skill || null,
-        skill_reasoning: (reclassified as any).skill_reasoning || null,
+        quadrant: cl.quadrant as Quadrant,
+        reasoning: cl.reasoning,
+        priority: cl.priority,
+        matched_skill: cl.matched_skill,
+        skill_reasoning: cl.skill_reasoning,
+        objective_connection: cl.objective_connection,
       });
 
-      const newConfig = QUADRANT_CONFIG[reclassified.quadrant as Quadrant];
+      const newConfig = QUADRANT_CONFIG[cl.quadrant as Quadrant];
       toast({ title: `Re-classified → ${newConfig?.label}`, duration: 3000 });
     } catch (e: any) {
       toast({ title: "Re-classification failed", description: e.message, variant: "destructive" });

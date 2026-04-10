@@ -86,7 +86,7 @@ const Dashboard = () => {
       if (error) {
         toast({ title: "Couldn't load your tasks — please refresh", variant: "destructive", duration: 10000 });
       } else if (data) {
-        setTasks(data.map((d) => ({ ...d, matched_skill: (d as any).matched_skill ?? null, skill_reasoning: (d as any).skill_reasoning ?? null, objective_connection: (d as any).objective_connection ?? null })) as Task[]);
+        setTasks(data as Task[]);
       }
       setIsLoading(false);
     };
@@ -106,6 +106,7 @@ const Dashboard = () => {
         .from("tasks")
         .select("*")
         .eq("user_id", user.id)
+        .eq("is_completed", false)
         .gte("task_date", toLocalISO(weekStart))
         .lte("task_date", toLocalISO(weekEnd))
         .order("created_at", { ascending: false });
@@ -113,7 +114,7 @@ const Dashboard = () => {
       if (error) {
         toast({ title: "Couldn't load week tasks", variant: "destructive" });
       } else if (data) {
-        setWeekTasks(data.map((d) => ({ ...d, matched_skill: (d as any).matched_skill ?? null, skill_reasoning: (d as any).skill_reasoning ?? null, objective_connection: (d as any).objective_connection ?? null })) as Task[]);
+        setWeekTasks(data as Task[]);
       }
       setIsWeekLoading(false);
     };
@@ -191,7 +192,8 @@ const Dashboard = () => {
       .filter((t) => t.quadrant === q)
       .sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 1) - (PRIORITY_ORDER[b.priority] ?? 1));
 
-  const formattedDate = new Date().toLocaleDateString("en-GB", {
+  const isToday = selectedISO === toLocalISO(new Date());
+  const formattedDate = selectedDate.toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -205,7 +207,7 @@ const Dashboard = () => {
       {/* Top bar */}
       <header className="border-b border-border px-6 py-4 shrink-0">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-display font-bold text-foreground">Today's Strategy</h1>
+          <h1 className="text-xl font-display font-bold text-foreground">{isToday ? "Today's Strategy" : "Strategy"}</h1>
           <div className="flex items-center gap-3">
             <span className="text-sm text-muted-foreground hidden sm:block">{formattedDate}</span>
             <Tooltip>

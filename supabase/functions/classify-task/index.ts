@@ -12,7 +12,7 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
 
   try {
-    const { taskContent, taskDate } = await req.json();
+    const { taskContent, taskDate, classifyOnly } = await req.json();
     if (!taskContent?.trim()) {
       return new Response(
         JSON.stringify({ error: "Task content is required" }),
@@ -276,6 +276,23 @@ PRIORITY RULES:
       );
     }
     classification.quadrant = mappedQuadrant;
+
+    // If classifyOnly, return classification without inserting
+    if (classifyOnly) {
+      return new Response(JSON.stringify({
+        classification: {
+          content: classification.refined_title || taskContent.trim(),
+          quadrant: classification.quadrant,
+          reasoning: classification.reasoning,
+          priority: classification.priority,
+          matched_skill: classification.matched_skill || null,
+          skill_reasoning: classification.skill_reasoning || null,
+          objective_connection: classification.objective_connection || null,
+        },
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Insert task
     const insertData: Record<string, unknown> = {
